@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Notexa</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="shortcut icon" href="data:image/svg+xml;utf8,
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>
+      <rect width='100' height='100' rx='18' fill='%23081421'/>
+      <path d='M20 25h60v10H20zm0 20h40v10H20zm0 20h25v10H20z' stroke='%23fff' stroke-width='4' fill='none'/>
+    </svg>">
+  <meta name="color-scheme" content="dark light">
+  <!--
+    Neon Notes
+    Disclaimer: This is a front-end only demo. Credentials & notes are stored in localStorage (NOT secure).
+    Do NOT use real passwords or sensitive data.
+  -->
+</head>
+<body>
+
+  <div id="auth-shell" class="view active">
+    <div class="auth-card glass">
+      <div class="logo-row">
+        <div class="logo-glow">📝</div>
+        <h1>Notexa</h1>
+      </div>
+      <p class="tagline">Capture. Organize. Glow.</p>
+
+      <div class="tab-switch" role="tablist" aria-label="Authentication">
+        <button id="tab-login" class="active" role="tab" aria-selected="true">Login</button>
+        <button id="tab-register" role="tab" aria-selected="false">Register</button>
+      </div>
+
+      <form id="login-form" novalidate autocomplete="on" class="auth-form" aria-labelledby="tab-login">
+        <label>
+          <span>Username</span>
+          <input name="username" required minlength="3" autocomplete="username">
+        </label>
+        <label>
+          <span>Password</span>
+          <input name="password" type="password" required minlength="6" autocomplete="current-password">
+        </label>
+        <div class="actions">
+          <button type="submit" class="primary w-100">Login</button>
+        </div>
+        <p class="muted small">No account? <a href="#" data-switch="register">Register here</a></p>
+        <div class="form-msg" aria-live="polite"></div>
+      </form>
+
+      <form id="register-form" novalidate autocomplete="on" class="auth-form hidden" aria-labelledby="tab-register">
+        <label>
+          <span>Username</span>
+          <input name="username" required minlength="3" pattern="^[a-zA-Z0-9_\\-]{3,24}$" autocomplete="username">
+        </label>
+        <label>
+          <span>Password</span>
+          <input name="password" type="password" required minlength="6" autocomplete="new-password">
+        </label>
+        <label>
+          <span>Confirm Password</span>
+          <input name="confirm" type="password" required minlength="6" autocomplete="new-password">
+        </label>
+        <div class="actions">
+          <button type="submit" class="primary w-100">Create Account</button>
+        </div>
+        <p class="muted small">Have an account? <a href="#" data-switch="login">Login</a></p>
+        <div class="form-msg" aria-live="polite"></div>
+      </form>
+
+      <div class="foot-note small">
+        Local-only. No cloud. <span id="offline-status" class="badge">Offline</span>
+      </div>
+      <button id="demo-fill" class="ghost small mt">Fill Demo Credentials</button>
+    </div>
+  </div>
+
+  <div id="app-shell" class="view">
+    <header class="top-bar">
+      <div class="left">
+        <h2 class="app-title">Notexa</h2>
+        <div class="user-badge" id="user-badge"></div>
+      </div>
+      <div class="center searching">
+        <input id="search" type="search" placeholder="Search ( / ) titles, content, #tags..." aria-label="Search notes">
+        <div id="search-count" class="small muted"></div>
+      </div>
+      <div class="right">
+        <button id="new-note" class="accent" title="New note (n)">+</button>
+        <button id="toggle-theme" class="ghost" title="Toggle theme">🌗</button>
+        <div class="menu-wrapper">
+          <button id="menu-btn" class="ghost" aria-haspopup="true" aria-expanded="false">☰</button>
+          <div id="menu" class="menu" role="menu">
+            <button role="menuitem" id="export-notes">Export Notes</button>
+            <label role="menuitem" class="import-label">
+              Import Notes
+              <input type="file" id="import-notes" accept=".json" hidden>
+            </label>
+            <hr>
+            <button role="menuitem" id="logout-btn">Logout</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <div class="section-head">
+          <h3>Tags</h3>
+          <button id="clear-filter" class="tiny ghost" title="Clear tag filter">✕</button>
+        </div>
+        <ul id="tag-list" class="tag-list" aria-label="Tag filters"></ul>
+
+        <div class="section-head mt-lg">
+          <h3>Pinned</h3>
+        </div>
+        <ul id="pinned-list" class="note-mini-list" aria-label="Pinned notes"></ul>
+      </aside>
+
+      <section class="notes-panel">
+        <div id="notes-container" class="notes-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="editor-panel">
+        <div id="empty-editor" class="empty-state">
+          <p>Select or create a note to begin ✨</p>
+        </div>
+        <form id="editor" class="editor hidden" autocomplete="off">
+          <div class="editor-header">
+            <input id="note-title" placeholder="Untitled note" aria-label="Note title">
+            <div class="editor-actions">
+              <button type="button" id="pin-btn" class="ghost" title="Pin / Unpin">📌</button>
+              <input id="color-picker" type="color" title="Note color">
+              <button type="button" id="delete-btn" class="ghost danger" title="Delete note">🗑</button>
+            </div>
+          </div>
+          <textarea id="note-content" placeholder="Write your thoughts... Markdown-ish accepted" aria-label="Note content"></textarea>
+          <div class="editor-footer">
+            <input id="note-tags" placeholder="Add tags: e.g. work,ideas" aria-label="Tags (comma separated)">
+            <div class="status-line">
+              <span id="save-status" aria-live="polite" class="small muted">Idle</span>
+              <span id="word-count" class="small muted"></span>
+            </div>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <template id="note-card-template">
+    <article class="note-card" draggable="true">
+      <header>
+        <h4 class="title"></h4>
+        <button class="pin tiny" title="Toggle pin">📌</button>
+      </header>
+      <div class="snippet"></div>
+      <ul class="tags"></ul>
+      <time class="updated small muted"></time>
+    </article>
+  </template>
+
+  <div id="toast" class="toast" role="status" aria-live="assertive"></div>
+
+  <noscript>
+    <div class="no-js-warning">
+      This app requires JavaScript to function. Please enable it.
+    </div>
+  </noscript>
+
+  <script src="script.js" type="module"></script>
+</body>
+</html>
